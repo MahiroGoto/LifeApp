@@ -39,3 +39,16 @@ test('suggestions ranks frequent values first, case-insensitive prefix', () => {
   assert.deepEqual(suggestions(es, 'LU'), ['Lunch', 'lunch box']);
   assert.deepEqual(suggestions(es, ''), ['Konbini', 'Lunch', 'lunch box']);
 });
+
+test('mergeEntries skips entries already present, matching to the minute (CSV has no seconds)', async () => {
+  const { mergeEntries } = await import('../logic.js');
+  const cur = [{ id: 'a', ts: new Date(2026, 11, 9, 0, 9, 10).toISOString(), what: 'Groceries', amount: 6000 }];
+  const inc = [
+    { id: 'x', ts: new Date(2026, 11, 9, 0, 9, 0).toISOString(), what: 'Groceries', amount: 6000 },
+    { id: 'y', ts: new Date(2026, 11, 9, 0, 9, 0).toISOString(), what: 'Groceries', amount: 600 },
+    { id: 'z', ts: new Date(2026, 11, 9, 0, 9, 0).toISOString(), what: 'Groceries', amount: 600 },
+  ];
+  const { merged, added } = mergeEntries(cur, inc);
+  assert.equal(added, 1);
+  assert.deepEqual(merged.map((e) => e.id), ['a', 'y']);
+});

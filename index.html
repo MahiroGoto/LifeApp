@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f3a68">
+  <title>LifeApp</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="topline">
+      <span id="today" class="today"></span>
+      <span class="sep">‖</span>
+      <span id="spent" class="spent"></span>
+      <span class="slash">/</span>
+      <button id="limitBtn" class="limit" aria-label="Edit monthly limit"></button>
+      <button id="menuBtn" class="icon" aria-label="Menu">⋯</button>
+    </div>
+    <div class="meter"><div id="meterFill"></div></div>
+    <div id="period" class="period"></div>
+  </header>
+
+  <main class="board">
+    <div class="dows" aria-hidden="true">
+      <div class="dows-head"></div>
+      <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
+    </div>
+    <div id="weeks" class="weeks"></div>
+  </main>
+
+  <div id="pop" class="pop" hidden></div>
+
+  <button id="addBtn" class="fab" aria-label="Add entry">＋</button>
+
+  <!-- add / edit entry -->
+  <dialog id="entryDlg">
+    <form method="dialog" id="entryForm">
+      <h2 id="entryTitle">New entry</h2>
+      <label>What<input id="fWhat" list="whatList" autocomplete="off" required></label>
+      <datalist id="whatList"></datalist>
+      <label>Amount (¥)<input id="fAmount" inputmode="numeric" autocomplete="off" required></label>
+      <label>Date<input id="fDate" type="date" required></label>
+      <div class="row">
+        <button type="button" id="fDelete" class="danger">Delete</button>
+        <span class="grow"></span>
+        <button type="button" id="fCancel">Cancel</button>
+        <button type="submit" id="fSave" class="primary" disabled>Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- monthly limit -->
+  <dialog id="limitDlg">
+    <form method="dialog" id="limitForm">
+      <h2>Monthly limit</h2>
+      <p class="hint" id="limitHint"></p>
+      <label>Limit (¥)<input id="fLimit" inputmode="numeric" autocomplete="off" required></label>
+      <div class="row">
+        <span class="grow"></span>
+        <button type="button" id="lCancel">Cancel</button>
+        <button type="submit" id="lSave" class="primary" disabled>Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- menu -->
+  <dialog id="menuDlg">
+    <form method="dialog">
+      <h2>Data</h2>
+      <p class="hint">Your entries are stored only on this phone. Export a CSV now and then as a backup.</p>
+      <div class="col">
+        <button type="button" id="exportBtn" class="primary">Export CSV</button>
+        <button type="button" id="importBtn">Import CSV…</button>
+        <button type="submit">Close</button>
+      </div>
+      <input type="file" id="importFile" accept=".csv,text/csv" hidden>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

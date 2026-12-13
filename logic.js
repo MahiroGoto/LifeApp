@@ -195,3 +195,18 @@ export function suggestions(entries, prefix, n = 5) {
   }
   return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([w]) => w);
 }
+
+/** Append incoming entries that are not already present (same day, hour:minute, what, amount). */
+export function mergeEntries(current, incoming) {
+  const sig = (e) => {
+    const d = new Date(e.ts);
+    return `${dayKey(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}|${e.what}|${e.amount}`;
+  };
+  const seen = new Set(current.map(sig));
+  const fresh = [];
+  for (const e of incoming) {
+    const s = sig(e);
+    if (!seen.has(s)) { seen.add(s); fresh.push(e); }
+  }
+  return { merged: [...current, ...fresh], added: fresh.length };
+}
