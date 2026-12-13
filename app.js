@@ -254,3 +254,6 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('resize', () => openDay && showPop(openDay));
 
 render({ scrollToToday: true });
+
+// offline support (needs https or localhost)
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
