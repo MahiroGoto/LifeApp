@@ -1,4 +1,4 @@
-// Draws the app icons (icon D: hatched week-total columns on navy) as PNG files. Run: node tools/make-icons.mjs
+// Draws the app icons (icon B: pen-sketch hatched bars on paper) as PNG files. Run: node tools/make-icons.mjs
 import { deflateSync } from 'node:zlib';
 import { writeFileSync, mkdirSync } from 'node:fs';
 
@@ -21,27 +21,27 @@ const chunk = (type, data) => {
 };
 
 function icon(S) {
-  const px = Array.from({ length: S * S }, () => NAVY);
+  const px = Array.from({ length: S * S }, () => PAPER);
   const u = S / 100;
   const rect = (l, t, w, h, col) => {
     for (let y = Math.round(t * u); y < Math.round((t + h) * u); y++)
       for (let x = Math.round(l * u); x < Math.round((l + w) * u); x++) px[y * S + x] = col;
   };
-  // icon D: three hatched week-total columns on a baseline, inside the 80 % safe zone (maskable)
-  const STROKE = 1.8, PERIOD = 6, STRIPE = 2.6; // in 1/100 of the icon
-  const column = (l, t, w, h) => {
+  // icon B: pen sketch — three hatched day bars on paper with an axis, inside the 80 % safe zone (maskable)
+  const STROKE = 2, PERIOD = 6, STRIPE = 2.6; // in 1/100 of the icon
+  const bar = (l, t, w, h) => {
     for (let y = Math.round(t * u); y < Math.round((t + h) * u); y++)
       for (let x = Math.round(l * u); x < Math.round((l + w) * u); x++) {
         const ux = x / u, uy = y / u;
-        const edge = ux < l + STROKE || ux >= l + w - STROKE || uy < t + STROKE;
+        const edge = ux < l + STROKE || ux >= l + w - STROKE || uy < t + STROKE || uy >= t + h - STROKE;
         const d = ((ux + uy) / Math.SQRT2) % PERIOD; // 45° hatching
-        px[y * S + x] = edge || d < STRIPE ? PAPER : NAVY;
+        px[y * S + x] = edge || d < STRIPE ? NAVY : PAPER;
       }
   };
-  column(30, 44, 9, 28);
-  column(46, 30, 9, 42);
-  column(62, 54, 9, 18);
-  rect(24, 72, 54, 2.6, PAPER); // baseline
+  bar(26, 30, 50, 10);
+  bar(26, 46, 32, 10);
+  bar(26, 62, 42, 10);
+  rect(21, 24, 2.6, 54, NAVY); // axis
   const raw = Buffer.alloc(S * (S * 3 + 1));
   for (let y = 0; y < S; y++) {
     raw[y * (S * 3 + 1)] = 0;
