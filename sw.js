@@ -1,6 +1,6 @@
 // LifeApp service worker: keeps the app working offline.
 // Bump VERSION whenever any app file changes, so phones pick up the update.
-const VERSION = 'lifeapp-v1';
+const VERSION = 'lifeapp-v2';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'store.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -1,8 +1,8 @@
-// Draws the app icons (navy square with three day bars) as PNG files. Run: node tools/make-icons.mjs
+// Draws the app icons (icon D: hatched week-total columns on navy) as PNG files. Run: node tools/make-icons.mjs
 import { deflateSync } from 'node:zlib';
 import { writeFileSync, mkdirSync } from 'node:fs';
 
-const NAVY = [0x1f, 0x3a, 0x68], PAPER = [0xf7, 0xf6, 0xf1], SOFT = [0x7f, 0x9c, 0xd0];
+const NAVY = [0x1f, 0x3a, 0x68], PAPER = [0xf7, 0xf6, 0xf1];
 
 function crc32(buf) {
   let c, crc = 0xffffffff;
@@ -27,11 +27,21 @@ function icon(S) {
     for (let y = Math.round(t * u); y < Math.round((t + h) * u); y++)
       for (let x = Math.round(l * u); x < Math.round((l + w) * u); x++) px[y * S + x] = col;
   };
-  // day bars inside the 80 % safe zone (maskable)
-  rect(24, 30, 52, 9, PAPER);
-  rect(24, 46, 34, 9, PAPER);
-  rect(24, 62, 44, 9, PAPER);
-  rect(21, 24, 2.4, 52, SOFT); // axis
+  // icon D: three hatched week-total columns on a baseline, inside the 80 % safe zone (maskable)
+  const STROKE = 1.8, PERIOD = 6, STRIPE = 2.6; // in 1/100 of the icon
+  const column = (l, t, w, h) => {
+    for (let y = Math.round(t * u); y < Math.round((t + h) * u); y++)
+      for (let x = Math.round(l * u); x < Math.round((l + w) * u); x++) {
+        const ux = x / u, uy = y / u;
+        const edge = ux < l + STROKE || ux >= l + w - STROKE || uy < t + STROKE;
+        const d = ((ux + uy) / Math.SQRT2) % PERIOD; // 45° hatching
+        px[y * S + x] = edge || d < STRIPE ? PAPER : NAVY;
+      }
+  };
+  column(30, 44, 9, 28);
+  column(46, 30, 9, 42);
+  column(62, 54, 9, 18);
+  rect(24, 72, 54, 2.6, PAPER); // baseline
   const raw = Buffer.alloc(S * (S * 3 + 1));
   for (let y = 0; y < S; y++) {
     raw[y * (S * 3 + 1)] = 0;
