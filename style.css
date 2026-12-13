@@ -87,3 +87,7 @@ dialog button.danger { color: var(--over); border-color: transparent; padding-le
 .hint { font-size: .8rem; color: var(--ink-soft); margin: -4px 0 12px; }
 
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 92px); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 20px; font-size: .85rem; z-index: 20; max-width: 90vw; }
+
+/* ---------- update banner ---------- */
+.updatebar { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 90px); z-index: 30; padding: 14px 16px; border-radius: 12px; background: var(--ink); color: #fff; font-size: .95rem; text-align: center; box-shadow: 0 4px 14px rgba(31,58,104,.35); }
+.updatebar[hidden] { display: none; }

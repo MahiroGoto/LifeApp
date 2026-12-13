@@ -255,8 +255,20 @@ window.addEventListener('resize', () => openDay && showPop(openDay));
 
 render({ scrollToToday: true });
 
-// offline support (needs https or localhost)
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+// offline support (needs https or localhost) + "new version ready" banner
+if ('serviceWorker' in navigator) {
+  // a controller already present means this page runs an installed version;
+  // when a newer service worker takes over, the new files are cached and ready
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) $('updateBar').hidden = false;
+  });
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    // also look for updates when the app comes back to the front (it may stay open for days)
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  });
+  $('updateBar').addEventListener('click', () => location.reload());
+}
 
 // ask Android not to clear this app's storage when space runs low (the phone holds the only copy)
 navigator.storage?.persist?.().catch(() => {});

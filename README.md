@@ -16,7 +16,7 @@ and a bar for each day, measured against a monthly limit you can edit. The budge
 - Serve the folder locally, e.g. `npx http-server -p 8123 -c-1`.
 - `node tools/make-icons.mjs` redraws the icons.
 - **After changing any app file, bump `VERSION` in `sw.js`** so installed phones fetch the new files.
-  The update shows after the app is closed and opened again.
+  Phones download it in the background and show a "New version ready — tap to update" banner.
 
 ## Files
 | file | role |
