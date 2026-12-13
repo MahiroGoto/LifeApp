@@ -49,6 +49,16 @@ test('mergeEntries skips entries already present, matching to the minute (CSV ha
     { id: 'z', ts: new Date(2026, 11, 9, 0, 9, 0).toISOString(), what: 'Groceries', amount: 600 },
   ];
   const { merged, added } = mergeEntries(cur, inc);
-  assert.equal(added, 1);
-  assert.deepEqual(merged.map((e) => e.id), ['a', 'y']);
+  assert.equal(added, 2); // x matches a; y and z are two real same-minute payments
+  assert.deepEqual(merged.map((e) => e.id), ['a', 'y', 'z']);
+});
+
+test('restoring a backup into an empty store keeps same-minute duplicates; re-import still adds none', async () => {
+  const { mergeEntries } = await import('../logic.js');
+  const ts = new Date(2026, 11, 14, 9, 30).toISOString();
+  const backup = [{ id: '1', ts, what: 'Coffee', amount: 300 }, { id: '2', ts, what: 'Coffee', amount: 300 }];
+  const restored = mergeEntries([], backup);
+  assert.equal(restored.added, 2);
+  assert.equal(mergeEntries(restored.merged, backup).added, 0);
+  assert.equal(mergeEntries(backup.slice(0, 1), backup).added, 1);
 });

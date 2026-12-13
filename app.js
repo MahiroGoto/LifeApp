@@ -257,3 +257,6 @@ render({ scrollToToday: true });
 
 // offline support (needs https or localhost)
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+// ask Android not to clear this app's storage when space runs low (the phone holds the only copy)
+navigator.storage?.persist?.().catch(() => {});
