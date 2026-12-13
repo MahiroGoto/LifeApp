@@ -50,3 +50,64 @@ export function fmtHeaderDate(d) {
 export function fmtYen(n) {
   return '¥' + Math.round(n).toLocaleString('en-US');
 }
+
+// ---------- limits and totals ----------
+
+/** The limit in force for the budget month containing d (latest `from` ≤ period start), or null. */
+export function limitFor(limits, d) {
+  const startKey = dayKey(budgetPeriod(d).start);
+  let best = null;
+  for (const l of limits) {
+    if (l.from <= startKey && (!best || l.from > best.from)) best = l;
+  }
+  return best ? best.amount : null;
+}
+
+/** New limits array: `amount` applies from the budget month containing d onward. */
+export function setLimit(limits, d, amount) {
+  const from = dayKey(budgetPeriod(d).start);
+  return [...limits.filter((l) => l.from !== from), { from, amount }].sort((a, b) => a.from.localeCompare(b.from));
+}
+
+/** Sum of amounts whose ts lies in the budget month containing d. */
+export function periodTotal(entries, d) {
+  const { start, end } = budgetPeriod(d);
+  const endExcl = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
+  return entries.reduce((s, e) => {
+    const t = new Date(e.ts);
+    return t >= start && t < endExcl ? s + e.amount : s;
+  }, 0);
+}
+
+// ---------- week grouping ----------
+
+/**
+ * Weeks (Mon–Sun) from weekStart(from) to weekStart(to), empty weeks included.
+ * Week = {key, label: "Dec, W50", total, days[7]}; Day = {key, label: "Dec 7", dow: "Mon", total, entries}.
+ */
+export function groupByWeek(entries, from, to) {
+  const byDay = new Map();
+  for (const e of entries) {
+    const k = dayKey(new Date(e.ts));
+    if (!byDay.has(k)) byDay.set(k, []);
+    byDay.get(k).push(e);
+  }
+  const weeks = [];
+  const last = weekStart(to).getTime();
+  for (let ws = weekStart(from); ws.getTime() <= last; ws = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + 7)) {
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(ws.getFullYear(), ws.getMonth(), ws.getDate() + i);
+      const key = dayKey(d);
+      const es = (byDay.get(key) || []).slice().sort((a, b) => new Date(a.ts) - new Date(b.ts));
+      days.push({ key, date: d, label: `${MONTHS[d.getMonth()]} ${d.getDate()}`, dow: DOW[i], total: es.reduce((s, e) => s + e.amount, 0), entries: es });
+    }
+    weeks.push({
+      key: dayKey(ws),
+      label: `${MONTHS[ws.getMonth()]}, W${isoWeek(ws).week}`,
+      total: days.reduce((s, d) => s + d.total, 0),
+      days,
+    });
+  }
+  return weeks;
+}
