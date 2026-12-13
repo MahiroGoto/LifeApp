@@ -26,6 +26,17 @@ export function budgetPeriod(d) {
   return { start, end };
 }
 
+/** Start (the 28th) of the budget month n months away from the one containing d. */
+export function shiftPeriod(d, n) {
+  const s = budgetPeriod(d).start;
+  return new Date(s.getFullYear(), s.getMonth() + n, 28);
+}
+
+/** Name of a budget month = the month it ends in ("Dec" for 28 Nov – 27 Dec). */
+export function periodName(d) {
+  return MONTHS[budgetPeriod(d).end.getMonth()];
+}
+
 /** Monday 00:00 of the week containing d. */
 export function weekStart(d) {
   const back = (d.getDay() + 6) % 7; // Mon=0 … Sun=6

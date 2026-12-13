@@ -1,6 +1,6 @@
 // LifeApp — screen code. Pure maths lives in logic.js, storage in store.js.
 import {
-  dayKey, parseDayKey, budgetPeriod, weekStart, fmtHeaderDate, fmtYen, MONTHS,
+  dayKey, parseDayKey, budgetPeriod, shiftPeriod, periodName, weekStart, fmtHeaderDate, fmtYen, MONTHS,
   limitFor, setLimit, periodTotal, groupByWeek, parseAmount, toCSV, fromCSV, suggestions, mergeEntries,
 } from './logic.js';
 import { createStore } from './store.js';
@@ -14,6 +14,25 @@ const pad = (n) => String(n).padStart(2, '0');
 let openDay = null;      // dayKey whose popup is open
 let editingId = null;    // entry being edited (null = new)
 let renderedToday = null;
+let viewDate = null;     // null = the current budget month; otherwise a date inside the month on screen
+
+// ---------------- month switching ----------------
+
+function goMonth(n) {
+  viewDate = shiftPeriod(viewDate || new Date(), n);
+  if (dayKey(budgetPeriod(viewDate).start) === dayKey(budgetPeriod(new Date()).start)) viewDate = null;
+  openDay = null;
+  slideHeader(n);
+  render({ scrollToToday: true });
+}
+
+/** Short slide of the header in the direction of travel (dir > 0 = forward in time). */
+function slideHeader(dir) {
+  const top = $('top');
+  top.classList.remove('slide-l', 'slide-r');
+  void top.offsetWidth; // restart the animation
+  top.classList.add(dir > 0 ? 'slide-l' : 'slide-r');
+}
 
 // ---------------- render ----------------
 
@@ -22,12 +41,17 @@ function render({ scrollToToday = false } = {}) {
   renderedToday = dayKey(now);
   const entries = store.entries();
   const limits = store.limits();
-  const { start, end } = budgetPeriod(now);
+  const view = viewDate || now;               // a date inside the budget month on screen
+  const isCurrent = !viewDate || dayKey(budgetPeriod(view).start) === dayKey(budgetPeriod(now).start);
+  const { start, end } = budgetPeriod(view);
+  const startKey = dayKey(start), endKey = dayKey(end);
 
   // header
-  const spent = periodTotal(entries, now);
-  const limit = limitFor(limits, now);
+  const spent = periodTotal(entries, view);
+  const limit = limitFor(limits, view);
+  $('monthName').textContent = periodName(view);
   $('today').textContent = fmtHeaderDate(now);
+  $('top').classList.toggle('away', !isCurrent);
   $('spent').textContent = fmtYen(spent);
   $('limitBtn').textContent = limit === null ? 'set limit' : fmtYen(limit);
   const ratio = limit ? spent / limit : 0;
@@ -37,11 +61,10 @@ function render({ scrollToToday = false } = {}) {
   const left = limit === null ? '' : limit - spent >= 0 ? ` · ${fmtYen(limit - spent)} left` : ` · ${fmtYen(spent - limit)} over`;
   $('period').textContent = `${fmtDay(start)} – ${fmtDay(end)}${left}`;
 
-  // weeks: everything from the earliest entry (or the period start) to the period end
-  let from = start;
-  for (const e of entries) { const t = new Date(e.ts); if (t < from) from = t; }
-  const weeks = groupByWeek(entries, from, end);
-  const maxDay = Math.max(1, ...weeks.flatMap((w) => w.days.map((d) => d.total)));
+  // weeks of the budget month on screen; days outside it are dimmed and not counted
+  const inside = (d) => d.key >= startKey && d.key <= endKey;
+  const weeks = groupByWeek(entries, start, end).map((w) => ({ ...w, total: w.days.filter(inside).reduce((s, d) => s + d.total, 0) }));
+  const maxDay = Math.max(1, ...weeks.flatMap((w) => w.days.filter(inside).map((d) => d.total)));
   const maxWeek = Math.max(1, ...weeks.map((w) => w.total));
   const thisWeek = dayKey(weekStart(now));
 
@@ -55,15 +78,15 @@ function render({ scrollToToday = false } = {}) {
       </div>
       <div class="wlabel">${w.label}</div>
       ${w.days.map((d) => `
-        <button class="day${d.key > renderedToday ? ' future' : ''}${d.key === renderedToday ? ' today' : ''}${d.key === openDay ? ' open' : ''}" data-day="${d.key}">
+        <button class="day${inside(d) ? '' : ' outside'}${d.key > renderedToday ? ' future' : ''}${d.key === renderedToday ? ' today' : ''}${d.key === openDay ? ' open' : ''}" data-day="${d.key}">
           <span class="dline"><span class="dlabel">${d.label}</span><span class="dtotal">${d.total ? fmtYen(d.total) : ''}</span></span>
-          <span class="dbar${d.total ? '' : ' zero'}" style="width:${(d.total / maxDay) * 100}%"></span>
+          <span class="dbar${d.total ? '' : ' zero'}" style="width:${Math.min(100, (d.total / maxDay) * 100)}%"></span>
         </button>`).join('')}
     </section>`).join('');
 
   if (scrollToToday) {
-    const cur = box.querySelector('.week.current');
-    if (cur) box.scrollLeft = cur.offsetLeft - box.offsetLeft;
+    const cur = isCurrent && box.querySelector('.week.current');
+    box.scrollLeft = cur ? cur.offsetLeft - box.offsetLeft : 0;
   } else {
     box.scrollLeft = keepScroll;
   }
@@ -151,10 +174,10 @@ function saveEntry() {
 // ---------------- limit dialog ----------------
 
 function openLimit() {
-  const now = new Date();
-  const cur = limitFor(store.limits(), now);
+  const view = viewDate || new Date();
+  const cur = limitFor(store.limits(), view);
   $('fLimit').value = cur === null ? '' : String(cur);
-  $('limitHint').textContent = `Applies from ${fmtDay(budgetPeriod(now).start)} (this month) onward. Earlier months keep their own limit.`;
+  $('limitHint').textContent = `${periodName(view)} month: applies from ${fmtDay(budgetPeriod(view).start)} onward. Earlier months keep their own limit.`;
   $('lSave').disabled = !parseAmount($('fLimit').value);
   $('limitDlg').showModal();
   $('fLimit').select();
@@ -230,7 +253,7 @@ $('fLimit').addEventListener('input', () => ($('lSave').disabled = !parseAmount(
 $('limitForm').addEventListener('submit', () => {
   const amount = parseAmount($('fLimit').value);
   if (!amount) return;
-  store.saveLimits(setLimit(store.limits(), new Date(), amount));
+  store.saveLimits(setLimit(store.limits(), viewDate || new Date(), amount));
   render();
   toast(`Limit set to ${fmtYen(amount)}`);
 });
@@ -251,6 +274,33 @@ $('importFile').addEventListener('change', async (ev) => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && dayKey(new Date()) !== renderedToday) render({ scrollToToday: true });
 });
+
+// month switching: swipe the header, tap ‹ ›, or tap today's date to come back
+$('prevMonth').addEventListener('click', () => goMonth(-1));
+$('nextMonth').addEventListener('click', () => goMonth(1));
+$('today').addEventListener('click', () => {
+  if (!viewDate) return;
+  const forward = viewDate < budgetPeriod(new Date()).start;
+  viewDate = null;
+  openDay = null;
+  slideHeader(forward ? 1 : -1);
+  render({ scrollToToday: true });
+});
+let swipe = null;
+let swipedAt = 0;
+$('top').addEventListener('pointerdown', (e) => { swipe = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+$('top').addEventListener('pointerup', (e) => {
+  if (!swipe) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, quick = Date.now() - swipe.t < 800;
+  swipe = null;
+  if (quick && Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+    swipedAt = Date.now();
+    goMonth(dx < 0 ? 1 : -1); // swipe left → next month, swipe right → previous month
+  }
+});
+$('top').addEventListener('pointercancel', () => { swipe = null; });
+// a swipe that starts on the limit or ⋯ button must not also open its dialog
+$('top').addEventListener('click', (e) => { if (Date.now() - swipedAt < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 window.addEventListener('resize', () => openDay && showPop(openDay));
 
 render({ scrollToToday: true });
