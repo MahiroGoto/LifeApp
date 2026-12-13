@@ -111,3 +111,87 @@ export function groupByWeek(entries, from, to) {
   }
   return weeks;
 }
+
+// ---------- input parsing, CSV, suggestions ----------
+
+/** A new unique id. */
+export function makeId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+/** "１，２００円" / "¥1,200" / "1200" → 1200. Anything else (incl. 0, negatives, decimals) → null. */
+export function parseAmount(s) {
+  const t = String(s ?? '')
+    .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/[¥￥,，円\s]/g, '');
+  if (!/^\d+$/.test(t)) return null;
+  const n = parseInt(t, 10);
+  return n > 0 ? n : null;
+}
+
+const csvCell = (v) => {
+  const s = String(v);
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+
+/** CSV (UTF-8 BOM, header date,time,what,amount), oldest first. */
+export function toCSV(entries) {
+  const rows = entries
+    .slice()
+    .sort((a, b) => new Date(a.ts) - new Date(b.ts))
+    .map((e) => {
+      const d = new Date(e.ts);
+      return [dayKey(d), `${pad(d.getHours())}:${pad(d.getMinutes())}`, e.what, e.amount].map(csvCell).join(',');
+    });
+  return '﻿' + ['date,time,what,amount', ...rows].join('\r\n') + '\r\n';
+}
+
+/** Split CSV text into rows of cells (RFC 4180 quoting). */
+function parseCSVRows(text) {
+  const rows = [];
+  let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); rows.push(row); row = []; cell = '';
+    } else cell += c;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+
+/** CSV text → {entries (new ids), skipped (bad rows)}. */
+export function fromCSV(text) {
+  const rows = parseCSVRows(String(text).replace(/^﻿/, ''));
+  const entries = [];
+  let skipped = 0;
+  rows.forEach((r, i) => {
+    if (i === 0 && r[0] === 'date') return; // header
+    if (r.length === 1 && r[0] === '') return; // blank line
+    const [date, time, what, amt] = r;
+    const amount = parseAmount(amt);
+    const dm = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || '');
+    const tm = /^(\d{1,2}):(\d{2})$/.exec(time || '');
+    if (!dm || !tm || amount === null || !what) { skipped++; return; }
+    const ts = new Date(+dm[1], +dm[2] - 1, +dm[3], +tm[1], +tm[2]).toISOString();
+    entries.push({ id: makeId(), ts, what, amount });
+  });
+  return { entries, skipped };
+}
+
+/** Distinct `what` values starting with prefix (case-insensitive), most frequent first. */
+export function suggestions(entries, prefix, n = 5) {
+  const p = String(prefix || '').toLowerCase();
+  const count = new Map();
+  for (const e of entries) {
+    if (e.what && e.what.toLowerCase().startsWith(p)) count.set(e.what, (count.get(e.what) || 0) + 1);
+  }
+  return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([w]) => w);
+}
