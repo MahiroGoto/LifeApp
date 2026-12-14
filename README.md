@@ -2,6 +2,7 @@
 
 A small home-screen web app for logging daily spending: type **what** and **how much**. It shows a column for each week
 and a bar for each day, measured against a monthly limit you can edit. The budget month runs from the 28th to the 27th.
+Under the money bar at the top, a grey day bar shows how much of the month has passed, so the two can be compared.
 
 - Open it at https://mahirogoto.github.io/LifeApp/
 - Data stays on the phone (browser storage). Back it up with ⋯ → Export CSV.

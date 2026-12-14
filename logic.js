@@ -37,6 +37,21 @@ export function periodName(d) {
   return MONTHS[budgetPeriod(d).end.getMonth()];
 }
 
+/**
+ * How far `now` is through the budget month containing `view`.
+ * Today counts as a passed day. A past month is fully passed, a future one not started.
+ * Returns { passed, total, left } in whole days (left excludes today).
+ */
+export function dayProgress(view, now) {
+  const { start, end } = budgetPeriod(view);
+  // Math.round absorbs the 1-hour daylight-saving shift in countries that have it
+  const days = (a, b) => Math.round((b - a) / 86400000);
+  const total = days(start, end) + 1;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const passed = Math.max(0, Math.min(total, days(start, today) + 1));
+  return { passed, total, left: total - passed };
+}
+
 /** Monday 00:00 of the week containing d. */
 export function weekStart(d) {
   const back = (d.getDay() + 6) % 7; // Mon=0 … Sun=6

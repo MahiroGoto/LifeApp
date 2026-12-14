@@ -1,6 +1,6 @@
 // LifeApp — screen code. Pure maths lives in logic.js, storage in store.js.
 import {
-  dayKey, parseDayKey, budgetPeriod, shiftPeriod, periodName, weekStart, fmtHeaderDate, fmtYen, MONTHS,
+  dayKey, parseDayKey, budgetPeriod, dayProgress, shiftPeriod, periodName, weekStart, fmtHeaderDate, fmtYen, MONTHS,
   limitFor, setLimit, periodTotal, groupByWeek, parseAmount, toCSV, fromCSV, suggestions, mergeEntries,
 } from './logic.js';
 import { createStore } from './store.js';
@@ -59,7 +59,11 @@ function render({ scrollToToday = false } = {}) {
   fill.style.width = Math.min(100, ratio * 100) + '%';
   fill.className = ratio > 1 ? 'over' : ratio >= 0.8 ? 'warn' : '';
   const left = limit === null ? '' : limit - spent >= 0 ? ` · ${fmtYen(limit - spent)} left` : ` · ${fmtYen(spent - limit)} over`;
-  $('period').textContent = `${fmtDay(start)} – ${fmtDay(end)}${left}`;
+  // day bar: how far through the month we are (today counts as passed)
+  const prog = dayProgress(view, now);
+  $('dayFill').style.width = (prog.passed / prog.total) * 100 + '%';
+  const daysLeft = !isCurrent ? '' : prog.left === 0 ? ' · last day' : ` · ${prog.left} day${prog.left === 1 ? '' : 's'} left`;
+  $('period').textContent = `${fmtDay(start)} – ${fmtDay(end)}${daysLeft}${left}`;
 
   // weeks of the budget month on screen; days outside it are dimmed and not counted
   const inside = (d) => d.key >= startKey && d.key <= endKey;

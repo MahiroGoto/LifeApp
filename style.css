@@ -40,6 +40,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #meterFill { height: 100%; width: 0; background: var(--bar); transition: width .3s; }
 #meterFill.warn { background: var(--warn); }
 #meterFill.over { background: var(--over); }
+/* day bar: same shape as the money bar, in greys, right under it so the two fills line up */
+.meter.days { margin-top: 4px; background: #e4e2dc; }
+#dayFill { height: 100%; width: 0; background: #7a7a7a; transition: width .3s; }
 .period { font-size: .75rem; color: var(--ink-soft); text-align: center; }
 
 /* ---------- board ---------- */
